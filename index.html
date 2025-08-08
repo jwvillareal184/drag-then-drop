@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Drag Drop</title>
+        <link rel="stylesheet" href="styles.css">
+        <!-- Font Awesome CDN -->
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+    </head>
+    <body>
+        <header>
+            <div class="header-container">
+                <div class="main-header">
+                   DragDrop
+                </div>
+                <div class="refresh-btn-container">
+                    <button type="button" class="refresh-btn" onclick="location.reload()"><i class='fas fa-refresh'></i></button>
+                </div>
+            </div>
+        </header>
+        <div id="loading" class="loading-spinner">
+            <i class="fas fa-spinner fa-spin"></i> Loading...
+        </div>        
+        <main class="main-container">
+            <div class="container">
+                <!-- Left Column: Latest News Stories -->
+                <div class="column" id="column1" ondrop="drop(event)" ondragover="allowDrop(event)">
+                    <h2>Latest News</h2>
+                    <!-- Populates the news item -->
+                </div>
+
+                <!-- Right Column: Image Gallery -->
+                <div class="column" id="column2" ondrop="drop(event)" ondragover="allowDrop(event)">
+                    <h2>Gallery</h2>
+                    <!-- Populates the gallery item -->
+                </div>
+            </div>
+        </main>
+        <script>
+            // Store the original column (parent) of each draggable item
+            const originalParents = {};
+        
+            // Allow item to be dropped into a new container
+            function allowDrop(ev) {
+                ev.preventDefault(); // Necessary to allow dropping
+            }
+        
+            // Called when an item starts being dragged
+            function drag(ev) {
+                ev.dataTransfer.setData("text", ev.target.id); // Store the ID of the dragged item
+        
+                // Save the ID of the original parent column (where the item came from)
+                const draggedItem = document.getElementById(ev.target.id);
+                if (!originalParents[ev.target.id]) {
+                    originalParents[ev.target.id] = draggedItem.parentElement.id;
+                }
+
+            }
+        
+            // Called when an item is dropped into a new container
+            function drop(ev) {
+                ev.preventDefault();
+                const data = ev.dataTransfer.getData("text"); // Get the dragged item ID
+                const draggedItem = document.getElementById(data);
+                let target = ev.target;
+        
+                // Find a valid drop target (column or item)
+                while (target && !target.classList.contains('news-item') && !target.classList.contains('gallery-item') && target.id !== 'column1' && target.id !== 'column2') {
+                    target = target.parentElement;
+                }
+        
+                // Determine where to drop the item: inside a column or before another item
+                const dropContainer = (target?.id === 'column1' || target?.id === 'column2') ? target : target?.parentElement;
+                if (!dropContainer) return;
+        
+                // Prevent dropping the item inside itself or on itself
+                if (draggedItem.contains(target) || draggedItem === target) return;
+        
+                // Insert the dragged item before another item, or at the end of the column
+                if (target && (target.classList.contains('news-item') || target.classList.contains('gallery-item'))) {
+                    dropContainer.insertBefore(draggedItem, target);
+                } else {
+                    dropContainer.appendChild(draggedItem);
+                }
+        
+                // After appending the dragged item
+                const originalColumn = originalParents[draggedItem.id];
+                const existingCloseBtn = draggedItem.querySelector('.close-btn');
+
+                if (dropContainer.id === originalColumn) {
+                    // If dropped back to the original column, remove the close button
+                    if (existingCloseBtn) existingCloseBtn.remove();
+                } else {
+                    // If dropped into a different column, add the close button if not present
+                    if (!existingCloseBtn) {
+                        const closeBtn = document.createElement('button');
+                        closeBtn.innerHTML = '<i class="fas fa-times"></i>';
+                        closeBtn.className = 'close-btn';
+
+
+                        closeBtn.onclick = function () {
+                            document.getElementById(originalColumn).appendChild(draggedItem);
+                            closeBtn.remove();
+                        };
+
+                        draggedItem.appendChild(closeBtn);
+                    }
+                }
+            }
+        
+            // Format a date string into readable form (e.g., January 1, 2024)
+            function formatDate(dateStr) {
+                const options = { year: 'numeric', month: 'long', day: 'numeric' };
+                const date = new Date(dateStr);
+                return date.toLocaleDateString(undefined, options);
+            }
+        
+            // Load CSV data from a file and display as news or gallery items
+            function loadCSV() {
+                const loadingEl = document.getElementById('loading');
+                loadingEl.style.display = 'flex'; // Show "Loading..." message
+        
+                // Fetch the CSV file
+                fetch('data.csv')
+                    .then(response => response.text())
+                    .then(data => {
+                        // Split CSV content into rows and cells
+                        const rows = data.split('\n').map(row => row.split(','));
+        
+                        // Filter and map news rows
+                        const newsItems = rows
+                            .filter(row => row[0] === 'news' && row.length >= 7)
+                            .map(row => ({ image: row[1], title: row[2], date: row[3], description: row[4], author: row[5], newsType: row[6] }))
+                            .sort((a, b) => new Date(b.date) - new Date(a.date)); // Sort newest first
+        
+                        // Filter and map gallery rows
+                        const galleryItems = rows
+                            .filter(row => row[0] === 'gallery' && row.length >= 4)
+                            .map(row => ({ image: row[1], title: row[2], date: row[3] }))
+                            .sort((a, b) => new Date(b.date) - new Date(a.date));
+        
+                        // Add news items to column1
+                        const column1 = document.getElementById('column1');
+                        newsItems.forEach((item, index) => {
+                            const newsDiv = document.createElement('div');
+                            newsDiv.classList.add('news-item');
+                            newsDiv.setAttribute('draggable', 'true');
+                            newsDiv.setAttribute('onDragStart', 'drag(event)');
+                            newsDiv.setAttribute('id', 'news' + (index + 1));
+        
+                            // Prevent child elements from being draggable
+                            newsDiv.querySelectorAll('*').forEach(el => el.setAttribute('draggable', 'false'));
+        
+                            const dateFormatted = formatDate(item.date);
+                            newsDiv.innerHTML = `
+                                <img src="images/${item.image}" alt="${item.title}">
+                                <div class="news-overlay">
+                                    <h4>${item.title}</h4>
+                                    <small>By <span>${item.author}</span> | ${dateFormatted}</small>
+                                    <p>${item.description}</p>  
+                                </div>
+                                <div class="sm-newsType-container">
+                                    <div>${item.newsType}</div>
+                                    <div>
+                                        <i class='fab fa-facebook-f'></i>
+                                        <i class='fab fa-twitter'></i>
+                                        <i class='fab fa-instagram'></i>
+                                    </div>
+                                </div>
+                            `;
+                            column1.appendChild(newsDiv);
+                        });
+        
+                        // Add gallery items to column2
+                        const column2 = document.getElementById('column2');
+                        galleryItems.forEach((item, index) => {
+                            const galleryDiv = document.createElement('div');
+                            galleryDiv.classList.add('gallery-item');
+                            galleryDiv.setAttribute('draggable', 'true');
+                            galleryDiv.setAttribute('onDragStart', 'drag(event)');
+                            galleryDiv.setAttribute('id', 'gallery' + (index + 1));
+        
+                            // Prevent child elements from being draggable
+                            galleryDiv.querySelectorAll('*').forEach(el => el.setAttribute('draggable', 'false'));
+        
+                            const dateFormatted = formatDate(item.date);
+                            galleryDiv.innerHTML = `
+                                <img src="images/${item.image}" alt="${item.title}">
+                                <div class="overlay">
+                                    <h3>${item.title}</h3>
+                                    <small>${dateFormatted}</small>
+                                </div>
+                            `;
+                            column2.appendChild(galleryDiv);
+                        });
+        
+                        loadingEl.style.display = 'none'; // Hide loading message
+                    })
+                    .catch(error => {
+                        loadingEl.textContent = 'Failed to load data.';
+                        console.error('Error loading CSV:', error);
+                    });
+            }
+        
+            // Load CSV data when the page finishes loading
+            window.onload = loadCSV;
+        </script>
+        
+
+    </body>
+</html>

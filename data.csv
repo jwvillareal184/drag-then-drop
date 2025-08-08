@@ -1,0 +1,7 @@
+type,image,title,date,description,author,newsType
+news,image1.jpg,Celebrating Academic Excellence Graduation Ceremony 2025,2025-04-19,Graduation ceremonies are set for June 15 recognizing student achievements,Prof. Jonathan Reyes,Graduation
+news,image2.jpg,University Career Expo 2025 Bridging Students and Companies,2025-04-01,Over 30 companies will attend the fair offering job opportunities,Ms. Elaine Cruz,Career
+news,image4.jpg,University Sports Fest 2025 Ignites School Spirit,2025-03-15,Athletes from all departments compete in week-long events to foster camaraderie,Coach Miguel Santos,Sports
+gallery,image5.jpg,Students attending orientation day,2025-02-02,Freshmen gather for orientation and campus tour,,
+gallery,image3.jpg,Campus library’s new study lounge,2025-02-02,A renovated space for collaborative and quiet study,,
+gallery,image6.jpg,Student art exhibit opening night,2025-02-02,Creative works from Fine Arts students on display,,
